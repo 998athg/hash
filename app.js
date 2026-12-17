@@ -388,13 +388,14 @@
     refreshAll();
   }
 
-  function refreshAll() {
+    function refreshAll() {
     var nodes = document.querySelectorAll('[data-raw]');
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].textContent = subst(nodes[i].getAttribute('data-raw'));
     }
     renderAddr();
     refreshDerived();
+    renderReportPanel();
     if (window.DX_REFRESH_SCRIPT) window.DX_REFRESH_SCRIPT();
   }
 
@@ -630,10 +631,64 @@
       o.value = d;
       o.textContent = d;
       sel.appendChild(o);
-    });
+    });     
     if (list.indexOf('HQ-RTR') !== -1) sel.value = 'HQ-RTR';
     var box = document.getElementById('scriptOut');
-    function refresh() {
+     /* ---------------- панель «Для отчёта» ---------------- */
+  function reportList() {
+    return TASKS.slice().sort(function (a, b) {
+      if (a.module !== b.module) return a.module - b.module;
+      if (a.num === 0) return 1;
+      if (b.num === 0) return -1;
+      return a.num - b.num;
+    });
+  }
+
+  function renderReportPanel() {
+    var host = document.getElementById('reportContent');
+    if (!host) return;
+    host.innerHTML = '';
+    var list = reportList();
+    list.forEach(function (task) {
+      if (!task.report || !task.report.length) return;
+      var box = document.createElement('div');
+      box.className = 'rtask';
+      var h = document.createElement('h4');
+      h.textContent = task.module + '.' + task.num + ' — ' + task.title;
+      box.appendChild(h);
+      task.report.forEach(function (r) {
+        if (r.req) {
+          var lb = document.createElement('div');
+          lb.className = 'rreq';
+          lb.setAttribute('data-raw', r.req);
+          lb.textContent = subst(r.req);
+          box.appendChild(lb);
+        }
+        box.appendChild(codeEl(r.cmd, 'скриншот'));
+      });
+      host.appendChild(box);
+    });
+  }
+
+  function wireReport() {
+    var btn = document.getElementById('btnReportCopyAll');
+    if (!btn || btn._wired) return;
+    btn._wired = true;
+    btn.addEventListener('click', function () {
+      var out = [];
+      reportList().forEach(function (task) {
+        if (!task.report || !task.report.length) return;
+        out.push('# ---- ' + task.module + '.' + task.num + ' ' + task.title + ' ----');
+        task.report.forEach(function (r) {
+          if (r.req) out.push('# ' + subst(r.req));
+          out.push(subst(r.cmd));
+        });
+        out.push('');
+      });
+      copyText(out.join('\n'), btn);
+    });
+  }
+     function refresh() {
       var s = buildScript(sel.value);
       box.textContent = s;
       box.setAttribute('data-raw', '');
