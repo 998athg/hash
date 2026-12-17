@@ -1,37 +1,22 @@
 /* Помощь сисадмину — мастер решения демоэкзамена 09.02.06
-   Рендер двух версий из одного источника данных (data.js):
-   с пояснениями (index.html) и без пояснений (short.html). */
+   Только Задание 1. Логика BR-FW удалена. */
 (function () {
   'use strict';
-
   var VARS = window.DX_VARS || [];
   var TASKS = window.DX_TASKS || [];
-  var ADDR = window.DX_ADDR || [];
-
-  var LS_V = 'demoexam.vars.v1';
-  var LS_NET = 'demoexam.net.v1';
   var body = document.body;
   var MODE = body.getAttribute('data-mode') || 'full';
-
-  /* ---------------- переменные варианта ---------------- */
+  var LS_V = 'demoexam.vars.v2';
+  var LS_NET = 'demoexam.net.v1';
+  var netMethod = localStorage.getItem(LS_NET) || 'alt';
 
   var defaults = {};
   VARS.forEach(function (v) { defaults[v.k] = v.def; });
-
   var vars = {};
   try { vars = JSON.parse(localStorage.getItem(LS_V) || '{}') || {}; } catch (e) { vars = {}; }
   VARS.forEach(function (v) { if (vars[v.k] === undefined) vars[v.k] = v.def; });
 
-  var netMethod = localStorage.getItem(LS_NET) || 'alt';
-  var fwOn = localStorage.getItem('demoexam.brfw') !== 'off';
-  var FWRE = /BR-FW/;
-  var scriptWired = false;
-
-  function isFw(text) { return !fwOn && text && FWRE.test(String(text)); }
-
-  function saveVars() {
-    try { localStorage.setItem(LS_V, JSON.stringify(vars)); } catch (e) {}
-  }
+  function saveVars() { try { localStorage.setItem(LS_V, JSON.stringify(vars)); } catch (e) {} }
 
   function ipToLong(ip) {
     var p = String(ip).split('.');
@@ -48,7 +33,6 @@
     return longToIp(p === 0 ? 0 : ((0xFFFFFFFF << (32 - p)) >>> 0));
   }
 
-  /* "1.2.3.4/24" -> ip / net / mask / pfx; "1.2.3.4" -> ip */
   function parts(key) {
     var raw = vars[key];
     if (raw === undefined) raw = defaults[key] || '';
@@ -63,7 +47,7 @@
   }
 
   function resolve(expr) {
-    if (expr === 'BR_SRV_GW') return fwOn ? parts('BR_FW_LAN').ip : parts('BR_RTR_FW').ip;
+    if (expr === 'BR_SRV_GW') return parts('BR_RTR_LAN').ip;
     var key = expr, part = null, dot = expr.indexOf('.');
     if (dot !== -1) { key = expr.slice(0, dot); part = expr.slice(dot + 1); }
     var p = parts(key);
@@ -97,8 +81,6 @@
     if (def.type === 'int') return /^\d+$/.test(val);
     return val.length > 0;
   }
-
-  /* ---------------- блоки кода ---------------- */
 
   function codeEl(rawText, tag) {
     var box = document.createElement('div');
@@ -147,7 +129,7 @@
 
   function devBadge(dev) {
     var s = document.createElement('span');
-    var cls = /SRV/.test(dev) ? 'srv' : /CLI/.test(dev) ? 'cli' : /FW/.test(dev) ? 'fw' : /RTR|ISP/.test(dev) ? 'net' : '';
+    var cls = /SRV/.test(dev) ? 'srv' : /CLI/.test(dev) ? 'cli' : /RTR|ISP/.test(dev) ? 'net' : '';
     s.className = 'dev ' + cls;
     s.textContent = dev;
     return s;
@@ -167,15 +149,12 @@
     return out;
   }
 
-  /* ---------------- карточка задания ---------------- */
-
   function renderTask(task) {
     var det = document.createElement('details');
     det.className = 'task';
     det.setAttribute('data-search', searchBlob(task));
     det.setAttribute('data-mod', task.module);
     det.setAttribute('data-devs', (task.devices || []).join(','));
-
     var sum = document.createElement('summary');
     var num = document.createElement('span');
     num.className = 'tnum';
@@ -185,7 +164,7 @@
     nm.textContent = task.title;
     var meta = document.createElement('span');
     meta.className = 'tmeta';
-    (task.devices || []).filter(function (d) { return fwOn || !FWRE.test(d); }).forEach(function (d) { meta.appendChild(devBadge(d)); });
+    (task.devices || []).forEach(function (d) { meta.appendChild(devBadge(d)); });
     if (MODE === 'full' && task.time) {
       var tm = document.createElement('span');
       tm.textContent = task.time;
@@ -196,7 +175,6 @@
 
     var bd = document.createElement('div');
     bd.className = 'tbody';
-
     if (MODE === 'full' && task.why) {
       var w = document.createElement('div');
       w.className = 'why';
@@ -208,9 +186,7 @@
       w.appendChild(wb); w.appendChild(wt);
       bd.appendChild(w);
     }
-
     (task.steps || []).forEach(function (step) {
-      if (isFw(step.dev)) return;
       var d = document.createElement('div');
       d.className = 'step';
       var h = document.createElement('div');
@@ -234,7 +210,6 @@
       }
       bd.appendChild(d);
     });
-
     if (task.check && task.check.length) {
       var lb = document.createElement('div');
       lb.className = 'blocklabel';
@@ -243,7 +218,6 @@
       var ul = document.createElement('ul');
       ul.className = 'checklist';
       task.check.forEach(function (c) {
-        if (isFw(c.dev)) return;
         var li = document.createElement('li');
         if (c.dev) li.appendChild(devBadge(c.dev));
         var code = document.createElement('code');
@@ -262,7 +236,6 @@
       });
       bd.appendChild(ul);
     }
-
     if (task.report && task.report.length) {
       var lb2 = document.createElement('div');
       lb2.className = 'blocklabel';
@@ -282,7 +255,6 @@
         bd.appendChild(codeEl(r.cmd, 'скриншот'));
       });
     }
-
     if (MODE === 'full' && task.pitfall) {
       var p = document.createElement('div');
       p.className = 'pitfall';
@@ -294,7 +266,6 @@
       p.appendChild(pb); p.appendChild(ps);
       bd.appendChild(p);
     }
-
     det.appendChild(bd);
     return det;
   }
@@ -313,8 +284,6 @@
     return s.filter(Boolean).join(' \u0001 ').toLowerCase();
   }
 
-  /* ---------------- таблицы из КИМа ---------------- */
-
   function renderTable(hostId, headers, rows) {
     var host = document.getElementById(hostId);
     if (!host || !rows || !rows.length) return;
@@ -331,7 +300,6 @@
     thead.appendChild(htr);
     var tb = document.createElement('tbody');
     rows.forEach(function (row) {
-      if (!fwOn && FWRE.test(row.join(' '))) return;
       var tr = document.createElement('tr');
       row.forEach(function (cell) {
         var td = document.createElement('td');
@@ -351,8 +319,6 @@
     renderTable('ifaceTable', window.DX_IFACE_HEADERS, window.DX_IFACE);
     renderTable('dnsTable', window.DX_DNS_HEADERS, window.DX_DNS);
   }
-
-  /* ---------------- редактор варианта ---------------- */
 
   function renderVarPanel() {
     var host = document.getElementById('varFields');
@@ -432,50 +398,14 @@
     if (window.DX_REFRESH_SCRIPT) window.DX_REFRESH_SCRIPT();
   }
 
-  /* ---------------- фильтры и поиск ---------------- */
-
   var activeMods = {};
   var activeDevs = {};
-
-  /* Разговорные термины -> чем они называются в заданиях. Ищется по любому
-     из вариантов, поэтому «файрвол» находит «межсетевой экран». */
   var SYNONYMS = {
-    'файрвол': 'межсетевой экран',
-    'файервол': 'межсетевой экран',
-    'файрвоол': 'межсетевой экран',
-    'брандмауэр': 'межсетевой экран',
-    'firewall': 'межсетевой экран',
-    'iptables': 'межсетевой экран',
-    'бэкап': 'резервное копирование kiber',
-    'backup': 'резервное копирование kiber',
-    'домен': 'samba realm kerberos',
-    'ад': 'samba realm kerberos домен',
-    'принтер': 'cups lpadmin печать',
-    'печать': 'cups lpadmin принтер',
-    'тоннель': 'туннель wireguard ipsec',
-    'туннель': 'wireguard ipsec gre',
-    'vpn': 'wireguard ipsec туннель',
-    'шифрование': 'wireguard ipsec message-digest',
-    'веб': 'nginx apache httpd',
-    'прокси': 'nginx reverse proxy_pass',
-    'база': 'mariadb mysql webdb',
-    'мониторинг': 'zabbix',
-    'zabbix': 'мониторинг',
-    'логи': 'rsyslog logrotate',
-    'время': 'chrony ntp timedatectl',
-    'образ': 'docker load',
-    'контейнер': 'docker compose',
-    'ansible': 'playbook inventory',
-    'raid': 'mdadm массив',
-    'шаринг': 'nfs autofs',
-    'нфс': 'nfs autofs',
-    'vlan': 'тег транк 802.1q',
-    'ssh': 'openssh баннер maxauthtries',
-    'fail2ban': 'бан попыток',
-    'пользователь': 'useradd wheel sudo',
-    'сертификат': 'ca openssl'
+    'vlan': 'тег транк 802.1q', 'ssh': 'openssh баннер maxauthtries',
+    'ospf': 'frr vtysh router-id', 'gre': 'туннель iptun',
+    'nat': 'iptables masquerade postrouting', 'dhcp': 'dhcpd pool range',
+    'dns': 'bind named zone ptr', 'time': 'timedatectl timezone'
   };
-
   function matchQuery(blob, q) {
     var words = q.split(/\s+/).filter(Boolean);
     for (var i = 0; i < words.length; i++) {
@@ -578,10 +508,7 @@
     });
   }
 
-  /* ---------------- генератор скрипта на узел ---------------- */
-
   var CYR = /[А-Яа-яЁё]/;
-
   function appliesTo(step, task, device) {
     var t = (step.dev || '').toUpperCase();
     var D = device.toUpperCase();
@@ -589,7 +516,6 @@
     if (/ЛЮБОЙ|ВСЕ УЗЛ|КАЖДЫЙ|ХОСТ/.test(t)) return true;
     if (/СЕРВЕР/.test(t)) return /SRV/.test(D);
     if (/РОУТЕР|МАРШРУТИЗАТОР/.test(t)) return /RTR/.test(D);
-    if (t.indexOf('IPSEC') !== -1) return /RTR/.test(D);
     if (/ОСТАЛЬН|ПРОЧИЕ/.test(t)) {
       if ((task.devices || []).indexOf(device) === -1) return false;
       var named = (task.steps || []).some(function (s) {
@@ -599,7 +525,6 @@
     }
     return false;
   }
-
   function toShellLines(cmdText) {
     var raw = subst(cmdText).split('\n');
     var out = [];
@@ -608,7 +533,7 @@
       var line = raw[i].replace(/\s+$/, '');
       if (!line.trim()) { if (buf) { out.push(buf); buf = ''; } continue; }
       if (buf) line = buf + ' ' + line.trim();
-      if (/\\$/.test(line)) { buf = line.replace(/\\$/, ''); continue; }
+      if (/\$/.test(line)) { buf = line.replace(/\$/, ''); continue; }
       buf = '';
       out.push(line);
     }
@@ -617,11 +542,10 @@
       var s = l.trim();
       if (!s) return null;
       if (s.charAt(0) === '#') return s;
-      if (CYR.test(s) || s.indexOf('\u2192') !== -1) return '# ' + s + '   (выполнить вручную)';
+      if (CYR.test(s) || s.indexOf('→') !== -1) return '# ' + s + '   (выполнить вручную)';
       return s;
     }).filter(function (l) { return l !== null; });
   }
-
   function fileBlockToShell(file) {
     var path = subst(file.path).trim();
     var body = subst(file.body);
@@ -634,11 +558,10 @@
     var pre = toShellLines(path);
     return pre.concat(body.split('\n').map(function (l) { return '# ' + l; }));
   }
-
   function buildScript(device) {
     var out = [];
     var seen = {};
-    function emit(lines, key) {
+    function emit(lines) {
       var sig = lines.join('\n');
       if (seen[sig]) return;
       seen[sig] = 1;
@@ -648,7 +571,7 @@
     out.push('# Демоэкзамен 09.02.06 — все команды для узла ' + device);
     out.push('# Сгенерировано страницей «Помощь сисадмину» (способ настройки сети: ' + (netMethod === 'alt' ? '/etc/net/ifaces' : 'nmcli') + ').');
     out.push('# Адреса и пароли подставлены из редактора «Мой вариант» на этой странице.');
-    out.push('# Строки с пометкой «выполнить вручную» — интерактивные: пароли, vtysh-консоль, веб-интерфейс, действия в гипервизоре.');
+    out.push('# Строки с пометкой «выполнить вручную» — интерактивные: пароли, vtysh-консоль, веб-интерфейс.');
     out.push('if [ "$(id -u)" != 0 ]; then echo "Запусти от root на узле ' + device + '"; exit 1; fi');
     out.push('echo "=== ' + device + ': $(hostname -f) ==="');
     var mods = {};
@@ -661,35 +584,33 @@
       out.push('############################################################################');
       mods[m].forEach(function (task) {
         var lines = [];
-        var head = [];
         (task.steps || []).forEach(function (step) {
           if (!appliesTo(step, task, device)) return;
-          if (isFw(step.dev)) return;
           if (step.manual) {
             var raw = step.cmd;
             var text = typeof raw === 'string' ? raw : (raw && (netMethod === 'alt' ? raw.alt : raw.nm));
-            head.push('# [НАМЕРЕННО НЕ ВЫПОЛНЯЕТСЯ] ' + (step.manualReason || 'опасный шаг'));
-            String(text || '').split('\n').forEach(function (l) { if (l.trim()) head.push('#   ' + l.trim()); });
+            lines.push('# [НАМЕРЕННО НЕ ВЫПОЛНЯЕТСЯ] ' + (step.manualReason || 'опасный шаг'));
+            String(text || '').split('\n').forEach(function (l) { if (l.trim()) lines.push('#   ' + l.trim()); });
             return;
           }
           var c = step.cmd;
           var raws = [];
           if (typeof c === 'string') raws.push(c);
           else if (c) raws.push(netMethod === 'alt' ? c.alt : c.nm);
-          raws.forEach(function (r) { head = head.concat(toShellLines(r)); });
-          if (step.file) head = head.concat(fileBlockToShell(step.file));
+          raws.forEach(function (r) { lines = lines.concat(toShellLines(r)); });
+          if (step.file) lines = lines.concat(fileBlockToShell(step.file));
           if (step.file) {
-            head = head.filter(function (l) {
+            lines = lines.filter(function (l) {
               if (l.charAt(0) === '#') return true;
               var t = l.trim();
               return !(t === 'vtysh' || /^(vim|vi|nano)\s/.test(t));
             });
           }
         });
-        if (!head.length) return;
+        if (!lines.length) return;
         out.push('');
         out.push('# ---- ' + task.module + '.' + task.num + ' ' + task.title + ' ----');
-        out = out.concat(head);
+        out = out.concat(lines);
       });
     });
     out.push('');
@@ -702,7 +623,7 @@
     if (!sel) return;
     var devs = {};
     TASKS.forEach(function (t) { (t.devices || []).forEach(function (d) { devs[d] = 1; }); });
-    var list = Object.keys(devs).sort().filter(function (d) { return fwOn || !FWRE.test(d); });
+    var list = Object.keys(devs).sort();
     sel.innerHTML = '';
     list.forEach(function (d) {
       var o = document.createElement('option');
@@ -722,26 +643,21 @@
     }
     sel.addEventListener('change', refresh);
     window.DX_REFRESH_SCRIPT = refresh;
-    if (!scriptWired) {
-      scriptWired = true;
-      var cp = document.getElementById('btnScriptCopy');
-      if (cp) cp.addEventListener('click', function () { copyText(box.textContent, cp); });
-      var dl = document.getElementById('btnScriptDl');
-      if (dl) dl.addEventListener('click', function () {
-        var blob = new Blob([box.textContent], { type: 'text/x-shellscript;charset=utf-8' });
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = sel.value.toLowerCase() + '.sh';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-      });
-    }
+    var cp = document.getElementById('btnScriptCopy');
+    if (cp) cp.addEventListener('click', function () { copyText(box.textContent, cp); });
+    var dl = document.getElementById('btnScriptDl');
+    if (dl) dl.addEventListener('click', function () {
+      var blob = new Blob([box.textContent], { type: 'text/x-shellscript;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = sel.value.toLowerCase() + '.sh';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    });
     refresh();
   }
-
-  /* ---------------- запуск ---------------- */
 
   function buildChips() {
     var mods = {};
@@ -750,15 +666,11 @@
       var info = (window.DX_MODULES || {})[m] || {};
       return { value: m, label: info.short || ('Задание ' + m) };
     }), activeMods);
-
     var allDevs = {};
-    TASKS.forEach(function (t) { (t.devices || []).forEach(function (d) { if (fwOn || !FWRE.test(d)) allDevs[d] = 1; }); });
+    TASKS.forEach(function (t) { (t.devices || []).forEach(function (d) { allDevs[d] = 1; }); });
     makeChips('devChips', Object.keys(allDevs).sort().map(function (d) {
       return { value: d, label: d };
     }), activeDevs);
-    Object.keys(activeDevs).forEach(function (k) {
-      if (!activeDevs[k] || !fwOn) delete activeDevs[k];
-    });
   }
 
   function rebuild() {
@@ -767,29 +679,17 @@
     renderAddr();
     renderScriptPanel();
     applyFilter();
-    updateFwHint();
-  }
-
-  function updateFwHint() {
-    var el = document.getElementById('fwHint');
-    if (!el) return;
-    el.textContent = fwOn
-      ? 'BR-FW показан: узел между BR-RTR и BR-SRV (FW-NET с маской /30, BR-NET /28), участник OSPF со стороны BR-RTR.'
-      : 'BR-FW скрыт: его шаги, проверки и строки таблиц убраны, BR-SRV получает шлюзом адрес интерфейса BR-RTR. Тогда этот интерфейс должен вести BR-NET целиком — поменяй в «Моём варианте» поле «BR-RTR, интерфейс к BR-FW» на сеть /28, иначе 14 адресов в /30 не влезут.';
   }
 
   function boot() {
     renderContent();
     buildChips();
-
     renderVarPanel();
     renderAddr();
     renderScriptPanel();
-    updateFwHint();
-
+    applyFilter();
     var search = document.getElementById('searchInput');
     if (search) search.addEventListener('input', applyFilter);
-
     var netBtns = document.querySelectorAll('[data-net]');
     for (var i = 0; i < netBtns.length; i++) {
       (function (btn) {
@@ -802,22 +702,6 @@
         });
       })(netBtns[i]);
     }
-
-    var fwBtns = document.querySelectorAll('[data-fw]');
-    for (var f = 0; f < fwBtns.length; f++) {
-      (function (btn) {
-        btn.classList.toggle('on', (btn.getAttribute('data-fw') === 'on') === fwOn);
-        btn.addEventListener('click', function () {
-          fwOn = btn.getAttribute('data-fw') === 'on';
-          localStorage.setItem('demoexam.brfw', fwOn ? 'on' : 'off');
-          for (var k = 0; k < fwBtns.length; k++) {
-            fwBtns[k].classList.toggle('on', (fwBtns[k].getAttribute('data-fw') === 'on') === fwOn);
-          }
-          rebuild();
-        });
-      })(fwBtns[f]);
-    }
-
     var reset = document.getElementById('btnReset');
     if (reset) reset.addEventListener('click', function () {
       VARS.forEach(function (v) { vars[v.k] = v.def; });
@@ -825,17 +709,14 @@
       renderVarPanel();
       refreshAll();
     });
-
     var dump = document.getElementById('btnDump');
     if (dump) dump.addEventListener('click', function () {
       copyText(VARS.map(function (v) { return v.k + ' = ' + vars[v.k]; }).join('\n'), dump);
     });
-
     var openAll = document.getElementById('btnOpenAll');
     var closeAll = document.getElementById('btnCloseAll');
     if (openAll) openAll.addEventListener('click', function () { setAll(true); });
     if (closeAll) closeAll.addEventListener('click', function () { setAll(false); });
-
     applyFilter();
   }
 
