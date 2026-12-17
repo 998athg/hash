@@ -143,3 +143,11 @@ h3{margin:16px 0 8px;font-size:1.05rem}
   .hitcount{margin-left:0;width:100%}
   .hdr h1{font-size:1.4rem}
 }
+/* ---------- панель «Для отчёта» ---------- */
+.rtask{margin-bottom:16px;padding:14px 16px;border:1px solid var(--line);
+  border-radius:8px;background:#f8fafc}
+.rtask:last-child{margin-bottom:0}
+.rtask h4{margin:0 0 10px;font-size:.95rem;color:var(--primary);font-weight:700}
+.rreq{font-size:.8rem;font-weight:700;color:var(--muted);margin:10px 0 4px;
+  text-transform:uppercase;letter-spacing:.04em}
+#reportPanel[open]>summary{border-bottom:1px solid var(--line)}
