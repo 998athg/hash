@@ -82,7 +82,14 @@
     <p class="desc"><b>Что в скрипте опасно.</b> Три вещи нельзя «нажать и забыть»: (1) <code class="inl">systemctl restart sshd</code> в скриптах HQ-SRV и BR-SRV — если в sshd_config опечатка, доступ по SSH пропадёт; (2) <code class="inl">rm -rf /etc/net/ifaces/&lt;интерфейс&gt;</code> перед пересозданием конфигурации — на мгновение снимается адрес; (3) блоки <code class="inl">cat &gt; файл &lt;&lt;'DXEOF'</code> перезаписывают файл целиком. Перед запуском на любом узле — снапшот ВМ в Proxmox.</p>
     <div class="code"><pre id="scriptOut"></pre></div>
   </details>
-
+  <details class="panel" id="reportPanel">
+    <summary><b>📝 Для отчёта</b> — все команды для скриншотов по пунктам задания 1</summary>
+    <p class="desc">Собрано из карточек: у каждого пункта свой блок с командами, которые надо выполнить и заскринить. Кнопка «Скопировать всё» выгружает весь отчёт одним текстом с разделителями по пунктам — удобно вставить в черновик.</p>
+    <div class="actions">
+      <button type="button" id="btnReportCopyAll">Скопировать всё</button>
+    </div>
+    <div id="reportContent" style="padding:16px 20px"></div>
+  </details>
   <details class="panel" id="pvePanel" open>
     <summary><b>Стенд на Proxmox VE</b> — что делается не командами внутри ВМ, а в самом гипервизоре</summary>
     <p class="desc">По КИМу в стенде шесть виртуальных машин (ISP, HQ-RTR, BR-RTR, HQ-SRV, BR-SRV, HQ-CLI) плюс виртуальный коммутатор HQ-SW. Часть пунктов — VLAN, диски, ISO — невозможно выполнить изнутри ALT Linux: их настраивают в веб-интерфейсе PVE (обычно <code class="inl">https://адрес-узла:8006</code>).</p>
