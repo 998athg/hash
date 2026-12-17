@@ -742,6 +742,8 @@
     renderVarPanel();
     renderAddr();
     renderScriptPanel();
+    renderReportPanel();
+    wireReport();
     applyFilter();
     var search = document.getElementById('searchInput');
     if (search) search.addEventListener('input', applyFilter);
