@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, follow">
+<title>Помощь сисадмину — только команды (демоэкзамен 09.02.06, КИМ 2027)</title>
+<meta name="description" content="Компактная версия мастера демоэкзамена 09.02.06 по КИМ 09.02.06-1-2027: узел, команды, проверка, без пояснений.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="short">
+<div class="wrap">
+
+  <div class="hdr">
+    <h1>Помощь сисадмину — команды</h1>
+    <div class="sub">Компактная версия мастера по КИМ 09.02.06-1-2027: узел, команды, проверка. Без пояснений — для повторения и печати.</div>
+    <div class="links">
+      <a href="index.html">С пояснениями</a>
+      <a href="short.html" class="on">Без пояснений</a>
+      <a href="help.html">Как пользоваться</a>
+      <span class="btn" data-net="alt">Сеть: /etc/net/ifaces</span>
+      <span class="btn" data-net="nm">Сеть: nmcli</span>
+      <span class="btn" data-fw="on">BR-FW: есть</span>
+      <span class="btn" data-fw="off">BR-FW: нет</span>
+      <span class="btn" onclick="window.print()">Печать / PDF</span>
+    </div>
+    <div class="sub" id="fwHint" style="margin-top:8px"></div>
+  </div>
+
+  <div class="toolbar">
+    <input type="search" id="searchInput" placeholder="Поиск по командам… (VLAN, OSPF, BR-FW, atop, iptables)">
+    <div class="filters">
+      <div class="fgroup" id="modChips"><b>Задания</b></div>
+      <div class="fgroup" id="devChips"><b>Узлы</b></div>
+      <div class="fgroup">
+        <button class="chip" id="btnOpenAll" type="button">Развернуть всё</button>
+        <button class="chip" id="btnCloseAll" type="button">Свернуть всё</button>
+      </div>
+      <div class="hitcount" id="hitCount"></div>
+    </div>
+  </div>
+
+  <details class="panel">
+    <summary><b>Мой вариант</b> — адреса, VLAN, интерфейсы, пароли</summary>
+    <div class="vgroups" id="varFields"></div>
+    <div class="actions">
+      <button type="button" id="btnReset">Сбросить</button>
+      <button type="button" id="btnDump">Скопировать все значения</button>
+    </div>
+    <div class="blocklabel">Таблица 2 КИМа</div>
+    <div id="addrTable"></div>
+    <div class="blocklabel">По интерфейсам</div>
+    <div id="ifaceTable"></div>
+    <div class="blocklabel">Таблица 3 КИМа — DNS</div>
+    <div id="dnsTable"></div>
+  </details>
+
+  <details class="panel">
+    <summary><b>Скрипт на одну машину</b></summary>
+    <div class="vrow" style="max-width:340px">
+      <label for="scriptDevice">Узел</label>
+      <select id="scriptDevice"></select>
+    </div>
+    <div class="actions">
+      <button type="button" id="btnScriptCopy">Скопировать</button>
+      <button type="button" id="btnScriptDl">Скачать .sh</button>
+    </div>
+    <p class="desc" id="scriptInfo"></p>
+    <p class="desc"><b>Опасно:</b> в скриптах серверов есть <code class="inl">systemctl restart sshd</code>, в адресации — <code class="inl">rm -rf /etc/net/ifaces/&lt;интерфейс&gt;</code> (обрывает SSH на этом же узле), а блоки <code class="inl">cat &gt; файл &lt;&lt;'DXEOF'</code> перезаписывают конфиги целиком. Развёртывание Samba DC и <code class="inl">update-kernel &amp;&amp; reboot</code> в скрипт не попадают — они вынесены в комментарии. Перед запуском — снапшот ВМ.</p>
+    <div class="code"><pre id="scriptOut"></pre></div>
+  </details>
+
+  <details class="panel">
+    <summary><b>Proxmox VE</b> — действия в гипервизоре</summary>
+    <table class="addr">
+      <thead><tr><th>Что</th><th>Где</th><th>Пункт</th></tr></thead>
+      <tbody>
+        <tr><td>7 ВМ по Таблице 1 + HQ-SW</td><td>Создать ВМ: ISP 1/1/5, BR-FW 1/1/5, HQ-RTR и BR-RTR 1/1/10, HQ-SRV и BR-SRV 2/1/10, HQ-CLI 2/2/15 с графикой</td><td>подготовка</td></tr>
+        <tr><td>VLAN Tag адаптеру</td><td>ВМ → Hardware → Network Adapter → VLAN Tag: HQ-SRV 100, HQ-CLI 200, у HQ-RTR пусто (транк)</td><td>1.4</td></tr>
+        <tr><td>HQ-SW</td><td>linux bridge с VLAN aware (Node → System → Network → Bridge) или ВМ коммутатора: access 100 / access 200 / trunk 100,200,999</td><td>1.4</td></tr>
+        <tr><td>BR-FW между BR-RTR и BR-SRV</td><td>BR-RTR → второй адаптер в FW-NET; BR-FW → uplink в FW-NET + lan в BR-NET; BR-SRV → в BR-NET</td><td>1.1, 1.7</td></tr>
+        <tr><td>Два диска по 1 ГБ</td><td>HQ-SRV → Add → Hard Disk → 1 GiB ×2</td><td>2.2</td></tr>
+        <tr><td>Additional.iso</td><td>local → ISO Files → Upload; ВМ → CD/DVD Drive → Enabled. Внутри ВМ: /dev/sr0 или /dev/sr1</td><td>2.6, 2.7, 3.1, 3.7, 3.9</td></tr>
+        <tr><td>Имена интерфейсов</td><td>ens18/ens19/ens20 = Network 1/2/3. Не совпало → ip link → «Мой вариант»</td><td>все</td></tr>
+        <tr><td>Снапшот перед restart sshd и DROP на экране</td><td>ВМ → Snapshot → Take / Rollback</td><td>1.5, 2.1</td></tr>
+        <tr><td>Консоль не закрывать</td><td>ВМ → Console → Serial terminal (root-shell)</td><td>1.5</td></tr>
+        <tr><td>Start at boot — снять</td><td>ВМ → Options</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <div id="content"></div>
+
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

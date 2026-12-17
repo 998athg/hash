@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="index, follow">
+<title>Как пользоваться — Помощь сисадмину (демоэкзамен 09.02.06)</title>
+<meta name="description" content="Обучалка по мастеру решения демоэкзамена 09.02.06: быстрый старт за 5 шагов, как устроена карточка задания, редактор «Мой вариант», генератор скрипта на узел, порядок действий на экзамене и самопроверка.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>">
+<link rel="stylesheet" href="style.css">
+<style>
+  .help-sec { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 14px; }
+  .help-sec h2 { font-size: 1.2em; margin-bottom: 10px; color: var(--accent); }
+  .help-sec h3 { font-size: 1em; margin: 14px 0 6px; }
+  .help-sec p { margin: 6px 0; }
+  .ol { margin: 8px 0 8px 22px; }
+  .ol li { margin-bottom: 8px; }
+  .ul { margin: 8px 0 8px 20px; }
+  .ul li { margin-bottom: 5px; }
+  kbd { background: #eceff7; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; font-family: Consolas, monospace; font-size: .88em; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .toc a { font-size: .88em; text-decoration: none; color: var(--accent); background: var(--accent-soft); border: 1px solid #ccd6f8; padding: 6px 11px; border-radius: 6px; }
+  .num { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; background: var(--accent); color: #fff; border-radius: 50%; font-size: .82em; font-weight: 700; margin-right: 6px; }
+  .quiz { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+  .quiz b { display: block; margin-bottom: 4px; }
+  .quiz summary { cursor: pointer; color: var(--accent); font-size: .9em; }
+  .warn { background: #fdeceb; border-left: 3px solid var(--danger); padding: 10px 12px; border-radius: 0 6px 6px 0; margin: 10px 0; }
+  .good { background: #eaf6ef; border-left: 3px solid var(--ok); padding: 10px 12px; border-radius: 0 6px 6px 0; margin: 10px 0; }
+</style>
+</head>
+<body data-mode="help">
+<div class="wrap">
+
+  <div class="hdr">
+    <h1>Как пользоваться мастером</h1>
+    <div class="sub">Обучалка для первого запуска и для повторения перед демоэкзаменом 09.02.06. Читается за 10 минут.</div>
+    <div class="links">
+      <a href="index.html">С пояснениями</a>
+      <a href="short.html">Без пояснений</a>
+      <a href="help.html" class="on">Как пользоваться</a>
+    </div>
+  </div>
+
+  <div class="toc">
+    <a href="#start">Быстрый старт</a>
+    <a href="#ui">Что где находится</a>
+    <a href="#card">Анатомия карточки</a>
+    <a href="#variant">«Мой вариант»</a>
+    <a href="#script">Скрипт на узел</a>
+    <a href="#exam">Порядок на экзамене</a>
+    <a href="#mistakes">Чего не делать</a>
+    <a href="#quiz">Самопроверка</a>
+  </div>
+
+  <section class="help-sec" id="start">
+    <h2>Быстрый старт: 5 шагов</h2>
+    <ol class="ol">
+      <li><span class="num">1</span><b>Открой <a href="index.html">index.html</a>.</b> Это основная версия: у каждого шага написано, зачем он нужен, как проверить и где обычно теряют баллы.</li>
+      <li><span class="num">2</span><b>Заполни «Мой вариант».</b> Разверни панель под шапкой и впиши свои VLAN, сети, адреса, имена интерфейсов и порт SSH. Все команды на сайте пересчитаются сразу, а значения останутся в этом браузере даже после закрытия.</li>
+      <li><span class="num">3</span><b>Выбери способ настройки сети</b> в шапке: <code class="inl">/etc/net/ifaces</code> (классика ALT, так было в старой шпаргалке) или <code class="inl">nmcli</code> (NetworkManager). Это не косметика: команды разные, и скрипт собирается под выбранный способ.</li>
+      <li><span class="num">4</span><b>Скажи, есть ли в стенде BR-FW</b> — кнопками «BR-FW: есть в стенде» / «BR-FW: нет в стенде». При «нет» исчезают шаги, проверки и строки таблиц этого узла, а шлюз BR-SRV автоматически переключается на BR-RTR.</li>
+      <li><span class="num">5</span><b>Иди по заданиям сверху вниз</b> и после каждого пункта выполняй блок «Проверка». Не переходи к следующему, пока текущая проверка не зелёная: пункты связаны, и ошибка в адресации всплывёт только в OSPF или в домене.</li>
+    </ol>
+    <div class="good"><b>Если времени мало</b> — качай <a href="short.html">short.html</a>: там те же задания, но только узел, команды и проверка. Он ещё и печатается в PDF кнопкой «Печать / PDF».</div>
+  </section>
+
+  <section class="help-sec" id="ui">
+    <h2>Что где находится</h2>
+    <table class="addr">
+      <thead><tr><th>Блок</th><th>Зачем</th><th>Когда нужен</th></tr></thead>
+      <tbody>
+        <tr><td>Переключатели в шапке</td><td>версия (с пояснениями / без), способ настройки сети, наличие BR-FW</td><td>один раз в начале, значения запоминаются</td></tr>
+        <tr><td>Поиск</td><td>ищет по названию задания, тексту пояснений и <b>по фрагменту любой команды</b>. Понимает разговорные слова: «файрвол» найдёт межсетевой экран, «бэкап» — резервное копирование, «тоннель» — GRE и VPN</td><td>когда нужно быстро найти технологию</td></tr>
+        <tr><td>Чипы «Задания»</td><td>фильтр по заданию 1 / 2 / 3</td><td>когда отрабатываешь один модуль</td></tr>
+        <tr><td>Чипы «Узлы»</td><td>фильтр по машине: ISP, HQ-RTR, BR-RTR, BR-FW, HQ-SRV, BR-SRV, HQ-CLI, HQ-SW</td><td>когда настраиваешь одну ВМ и не хочешь листать</td></tr>
+        <tr><td>«Мой вариант»</td><td>45 полей: адреса, VLAN, интерфейсы, пароли, порты, таймзона</td><td>получил задание — первым делом сюда</td></tr>
+        <tr><td>Таблицы под редактором</td><td>Таблица 2 КИМа (адреса и шлюзы), детализация по интерфейсам, Таблица 3 КИМа (записи DNS)</td><td>для отчёта и чтобы сверить себя</td></tr>
+        <tr><td>«Скрипт на одну машину»</td><td>собирает все команды выбранного узла в один <code class="inl">.sh</code></td><td>на тренировке, чтобы не перепечатывать</td></tr>
+        <tr><td>«Стенд на Proxmox VE»</td><td>что делается в гипервизоре, а не командами внутри ВМ</td><td>до начала настройки ВМ</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="help-sec" id="card">
+    <h2>Анатомия карточки задания</h2>
+    <p>Каждая карточка — это один пункт задания, занумерованный как в КИМе: <code class="inl">1.6</code> — задание 1, пункт 6. Раскрой её кликом.</p>
+    <ul class="ul">
+      <li><b>Плашки узлов</b> справа в заголовке — на каких машинах что-то делается в этом пункте.</li>
+      <li><b>Пояснение</b> (синий блок) — зачем нужны эти команды и что проверяет эксперт. В версии «без пояснений» его нет.</li>
+      <li><b>Шаги</b> — по одному на узел: значок машины, что делаем, и чёрный блок команд с кнопкой «Копировать».</li>
+      <li><b>Блок «файл …»</b> — содержимое конфигурационного файла. Его не «копируют и вставляют в терминал», а открывают редактор и вписывают: <code class="inl">vim /etc/dhcp/dhcpd.conf</code>.</li>
+      <li><b>Проверка</b> — зелёные галочки: команды, которыми подтверждается результат, и ожидаемый вывод после стрелки.</li>
+      <li><b>Скриншоты в отчёт</b> — что именно кадрировать и подписывать в файле отчёта.</li>
+      <li><b>Частая ошибка</b> (красный блок) — где обычно снимают балл на этом пункте.</li>
+    </ul>
+    <div class="warn"><b>Не копируй блок «файл …» в терминал.</b> Это текст конфига, а не команды. В терминал нужны только серые строки команд.</div>
+  </section>
+
+  <section class="help-sec" id="variant">
+    <h2>«Мой вариант»: как это работает</h2>
+    <p>В командах вместо адресов стоят подстановки вида <code class="inl">{{HQ_RTR_V200}}</code>. При отображении они заменяются значениями из панели, поэтому одна и та же инструкция подходит и для чужого варианта с другими сетями.</p>
+    <h3>Что подставляется автоматически</h3>
+    <ul class="ul">
+      <li>Если ввести адрес с маской <code class="inl">192.168.200.1/28</code>, сайт сам посчитает маску <code class="inl">255.255.255.240</code>, номер сети <code class="inl">192.168.200.0</code> и число доступных адресов — подпись под полем показывает их сразу.</li>
+      <li>Обратная зона DNS строится из номера сети: для <code class="inl">192.168.100.0/27</code> получится <code class="inl">100.168.192.in-addr.arpa</code>.</li>
+      <li>Таблицы 2 и 3 КИМа, а также скрипты собираются из этих же полей — правку нужно делать только здесь, один раз.</li>
+    </ul>
+    <h3>Что стоит проверить сразу</h3>
+    <ul class="ul">
+      <li><b>Ёмкость подсети по заданию:</b> VLAN 100 — не более 32 адресов (/27), VLAN 200 — не более 16 (/28), VLAN 999 — не более 8 (/29), канал BR-RTR ↔ BR-FW — минимальная маска (/30), сеть BR-SRV — не более 16 (/28).</li>
+      <li><b>Имена интерфейсов.</b> В Proxmox ens18 / ens19 / ens20 = адаптеры Network 1 / 2 / 3. На своей ВМ выполни <code class="inl">ip -c -br a</code> и перепиши, если не совпало.</li>
+      <li><b>Порт и UID.</b> В КИМ 2027 это 2027, в прошлом году было 2026 — проверь по своему бланку.</li>
+      <li>Поле с красной рамкой = значение некорректно (например, адрес без маски там, где нужен CIDR). Пока рамка красная, подстановка не обновляется.</li>
+    </ul>
+    <p>Кнопка «Сбросить» возвращает значения по умолчанию, «Скопировать все значения» — выводит список <code class="inl">КЛЮЧ = значение</code>, удобно переносить вариант между машинами.</p>
+  </section>
+
+  <section class="help-sec" id="script">
+    <h2>Скрипт на одну машину</h2>
+    <p><b>Что это.</b> Файл <code class="inl">hq-rtr.sh</code> — это те же команды, что в карточках, но собранные в правильном порядке для одного узла, без повторов и уже с твоими адресами. Программа <code class="inl">bash</code> читает его сверху вниз и выполняет построчно, как если бы ты печатал команды сам.</p>
+    <h3>Как использовать</h3>
+    <ol class="ol">
+      <li>Заполни «Мой вариант» и выбери способ сети — скрипт пересобирается сразу.</li>
+      <li>В панели «Скрипт на одну машину» выбери узел и нажми <b>«Скачать .sh»</b> (или «Скопировать скрипт»).</li>
+      <li>Перенеси файл на ВМ: <code class="inl">nano /root/hq-rtr.sh</code> + вставка <kbd>Shift</kbd>+<kbd>Insert</kbd> в консоли Proxmox, либо <code class="inl">scp hq-rtr.sh root@172.16.1.2:/root/</code>.</li>
+      <li><code class="inl">chmod +x hq-rtr.sh</code> — без этого файл считается обычным текстом.</li>
+      <li><code class="inl">./hq-rtr.sh</code> от root. Скрипт сам проверит права и остановится, если запуск не от суперпользователя.</li>
+    </ol>
+    <h3>Полезно сделать перед запуском</h3>
+    <ul class="ul">
+      <li><code class="inl">bash -n hq-rtr.sh</code> — проверка синтаксиса, ничего не выполняет.</li>
+      <li><code class="inl">bash -x hq-rtr.sh</code> — выполняет и печатает каждую команду перед нею: видно, где пошло не так.</li>
+      <li><b>Снапшот ВМ в Proxmox</b> — ВМ → Snapshot → Take. Откат занимает секунды.</li>
+    </ul>
+    <h3>Что скрипт делает сам, а что нет</h3>
+    <p><b>Сам:</b> имена хостов, адреса и VLAN, GRE, OSPF (конфиг FRR пишется в <code class="inl">/tmp/dx-vtysh.conf</code> и применяется командой <code class="inl">vtysh -f</code>), NAT, DHCP, зоны DNS, пользователи, sshd, установка пакетов, конфиги файлов через блоки <code class="inl">cat &gt; файл &lt;&lt;'DXEOF'</code>.</p>
+    <p><b>Не сам</b> (в файле помечен <code class="inl">#</code> или <code class="inl"># [НАМЕРЕННО НЕ ВЫПОЛНЯЕТСЯ]</code>): ввод паролей там, где система их спрашивает; <code class="inl">realm join</code>; <code class="inl">htpasswd</code>; <code class="inl">ssh-copy-id</code>; развёртывание контроллера домена; <code class="inl">update-kernel &amp;&amp; reboot</code>; всё в веб-интерфейсах (Zabbix, Кибер Бэкап, CUPS-admin) и всё в самом Proxmox — VLAN-теги, диски, ISO.</p>
+    <div class="warn"><b>Три опасных места.</b> (1) <code class="inl">systemctl restart sshd</code> в скриптах серверов: при опечатке в конфиге потеряешь SSH, а скрипт продолжит работу без тебя. (2) <code class="inl">rm -rf /etc/net/ifaces/&lt;интерфейс&gt;</code> настраивает адрес заново и на секунду рвёт связь — не запускай скрипт по SSH с того же узла, который перенастраиваешь. (3) Блоки <code class="inl">cat &gt; файл</code> <b>перезаписывают конфиг целиком</b>, а не дополняют: всё, что ты добавлял руками, пропадёт.</div>
+    <p><b>Порядок узлов:</b> ISP → HQ-RTR → BR-RTR → BR-FW → HQ-SRV → BR-SRV → HQ-CLI. DHCP, DNS и домен заработают только после маршрутизации и экрана.</p>
+    <p><b>Остановка на ошибках не предусмотрена</b> (нет <code class="inl">set -e</code>): одна упавшая команда не мешает остальным, поэтому вывод дочитывай до конца.</p>
+  </section>
+
+  <section class="help-sec" id="exam">
+    <h2>Порядок действий на экзамене</h2>
+    <ol class="ol">
+      <li><b>Прочитай задание целиком</b>, не начиная настраивать. Выпиши в черновик: домен, VLAN и требования к ёмкости сетей, порт SSH, UID, пароли, часовой пояс, адреса провайдера.</li>
+      <li><b>Внеси всё в «Мой вариант»</b> на сайте — таблицы КИМа заполнятся сами, их можно сразу брать в отчёт.</li>
+      <li><b>Одним заходом сделай то, что требует гипервизора:</b> теги VLAN, диски под RAID, ISO. Иначе посреди NFS придётся возвращаться к Proxmox.</li>
+      <li><b>Сделай снапшоты</b> чистых ВМ до начала настройки.</li>
+      <li><b>Иди по пунктам задания</b>, после каждого — блок «Проверка» и скриншот в отчёт. Отчёт пишется по ходу, не в конце: имя файла по КИМ 2027 — <code class="inl">ФамилияУчастникаЗаданиеN</code>.</li>
+      <li><b>Сохраняй всё, что живёт в памяти:</b> <code class="inl">write memory</code> в vtysh, <code class="inl">service iptables save</code>, <code class="inl">systemctl enable</code>. Проверяющий имеет право перезагрузить стенд.</li>
+      <li><b>Последний блок «Итоговая проверка»</b> задания — с клиента и из-за экрана, а не только на том узле, где правил.</li>
+    </ol>
+    <div class="good"><b>Тренировочный цикл, который реально работает:</b> первый прогон — по карточкам с пояснениями, медленно и понимая зачем; второй — по <a href="short.html">short.html</a> без подсказок; третий — скриптами на узлах, вручную доделывая только интерактив. На третьем прогоне засеки время.</div>
+  </section>
+
+  <section class="help-sec" id="mistakes">
+    <h2>Чего не делать</h2>
+    <ul class="ul">
+      <li>Не ставь маску «чтобы хватило»: /27 там, где требуется не более 16 адресов, — это минус за расчёт VLSM.</li>
+      <li>Не провизионируй домен заново, если <code class="inl">samba-tool domain info 127.0.0.1</code> отвечает: в задании 2 по КИМ 2027 DC уже преднастроен, а <code class="inl">rm -rf /var/lib/samba</code> его уничтожит.</li>
+      <li>Не пиши свой <code class="inl">compose.yaml</code>, если он есть в Additional.iso — проверяется использование предоставленного файла.</li>
+      <li>Не забывай <code class="inl">/etc/hosts</code> на клиенте после ввода в домен: DNS клиента становится контроллер, а в AD записей <code class="inl">web.</code> и <code class="inl">docker.</code> нет.</li>
+      <li>Не оставляй шлюз BR-SRV на BR-RTR, если в стенде есть BR-FW, и наоборот — путь трафика должен проходить через экран.</li>
+      <li>Не проверяй «работает» только на том узле, где настраивал: большинство критериев смотрят с HQ-CLI и из-за экрана.</li>
+      <li>Не надейся, что скрипт «сделал всё»: он не вводит пароли и не трогает GUI. После него — ручной добор и проверки.</li>
+    </ul>
+  </section>
+
+  <section class="help-sec" id="quiz">
+    <h2>Самопроверка</h2>
+    <p>Ответь сам, потом раскрой.</p>
+    <div class="quiz"><b>1. В задании: «сеть для управления (VLAN 999) — не более 8 адресов». Какую маску берёшь?</b>
+      <details><summary>показать ответ</summary>/29 — 8 адресов всего, 6 пригодных для хостов. /28 даст 14 и не будет соответствовать требованию.</details></div>
+    <div class="quiz"><b>2. Что произойдёт, если в скрипте выполнить блок <code class="inl">cat &gt; /etc/exports &lt;&lt;'DXEOF'</code>, когда в exports уже есть другие шары?</b>
+      <details><summary>показать ответ</summary>Файл будет перезаписан целиком, прежние строки исчезнут. Если нужно добавить — правят в редакторе или <code class="inl">&gt;&gt;</code>.</details></div>
+    <div class="quiz"><b>3. Скрипт BR-SRV содержит <code class="inl">rm -rf /var/lib/samba</code>? Почему?</b>
+      <details><summary>показать ответ</summary>Содержит, но закомментированным с пометкой «НАМЕРЕННО НЕ ВЫПОЛНЯЕТСЯ»: по КИМ 2027 контроллер домена уже развёрнут, и эти команды стёрли бы домен. Выполнять их нужно вручную и только если DC реально нет.</details></div>
+    <div class="quiz"><b>4. Как проверить синтаксис скрипта, ничего не выполняя?</b>
+      <details><summary>показать ответ</summary><code class="inl">bash -n имя.sh</code>. А с трассировкой выполнения — <code class="inl">bash -x имя.sh</code>.</details></div>
+    <div class="quiz"><b>5. OSPF на BR-FW: какие интерфейсы участвуют в протоколе?</b>
+      <details><summary>показать ответ</summary>Только интерфейс в сторону BR-RTR. Интерфейс в BR-NET остаётся passive — это прямое требование задания.</details></div>
+    <div class="quiz"><b>6. Сайт не видит узел BR-FW в списках. Что проверить?</b>
+      <details><summary>показать ответ</summary>Кнопку «BR-FW: есть в стенде / нет в стенде» в шапке: при «нет» узел скрыт из карточек, таблиц, фильтров и списка скриптов.</details></div>
+    <div class="quiz"><b>7. Браузер на клиенте ругается на https, хотя ca.crt скопирован в anchors и update-ca-trust выполнен. Почему?</b>
+      <details><summary>показать ответ</summary>Скорее всего не совпал CN сертификата с именем в адресной строке, сертификат выпущен не на 30 дней, или не установлен КриптоПро CSP с галкой «Копировать корневые сертификаты» — без него браузер не умеет ГОСТ.</details></div>
+    <div class="quiz"><b>8. Почему после <code class="inl">ansible all -m ping</code> жёлтые предупреждения, и как это чинится?</b>
+      <details><summary>показать ответ</summary>Проверка ключей хоста. В <code class="inl">/etc/ansible/ansible.cfg</code> ставят <code class="inl">host_key_checking = False</code> и рассылают ключ (<code class="inl">ssh-copy-id</code>) — тогда ответ зелёный и содержит pong.</details></div>
+  </section>
+
+  <footer>
+    Вопросы и дополнения по содержанию — сверяй с бланком своей площадки: нумерация пунктов, адреса, порт SSH и набор преднастроенного могут отличаться.
+    Пароли в примерах (<code class="inl">P@ssw0rd</code>) — из условия задания.
+  </footer>
+
+</div>
+</body>
+</html>
