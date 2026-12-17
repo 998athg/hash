@@ -1,13 +1,13 @@
-/* Помощь сисадмину — мастер решения демоэкзамена 09.02.06
-   Только Задание 1. Логика BR-FW удалена. */
+/* Помощь сисадмину — мастер решения демоэкзамена 09.02.06 (только Задание 1).
+   Рендер карточек, «Мой вариант», скрипт на узел и панель «Для отчёта». */
 (function () {
   'use strict';
   var VARS = window.DX_VARS || [];
   var TASKS = window.DX_TASKS || [];
-  var body = document.body;
-  var MODE = body.getAttribute('data-mode') || 'full';
   var LS_V = 'demoexam.vars.v2';
   var LS_NET = 'demoexam.net.v1';
+  var body = document.body;
+  var MODE = body.getAttribute('data-mode') || 'full';
   var netMethod = localStorage.getItem(LS_NET) || 'alt';
 
   var defaults = {};
@@ -32,7 +32,6 @@
     if (isNaN(p) || p < 0 || p > 32) return null;
     return longToIp(p === 0 ? 0 : ((0xFFFFFFFF << (32 - p)) >>> 0));
   }
-
   function parts(key) {
     var raw = vars[key];
     if (raw === undefined) raw = defaults[key] || '';
@@ -45,7 +44,6 @@
     var net = (num !== null && mask !== null) ? longToIp((num & ipToLong(mask)) >>> 0) : null;
     return { raw: raw, ip: ip, pfx: pfx, mask: mask, net: net };
   }
-
   function resolve(expr) {
     if (expr === 'BR_SRV_GW') return parts('BR_RTR_LAN').ip;
     var key = expr, part = null, dot = expr.indexOf('.');
@@ -66,7 +64,6 @@
     }
     return '';
   }
-
   function subst(text) {
     if (text === undefined || text === null) return '';
     return String(text).replace(/\{\{([A-Za-z0-9_]+(?:\.[a-z]+)?)\}\}/g, function (m, expr) {
@@ -74,7 +71,6 @@
       return (v === '' || v === null) ? m : v;
     });
   }
-
   function validValue(def, val) {
     if (def.type === 'cidr') return /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(val);
     if (def.type === 'ip') return /^\d{1,3}(\.\d{1,3}){3}$/.test(val);
@@ -82,6 +78,7 @@
     return val.length > 0;
   }
 
+  /* ---------------- блоки кода ---------------- */
   function codeEl(rawText, tag) {
     var box = document.createElement('div');
     box.className = 'code';
@@ -103,7 +100,6 @@
     box.appendChild(btn);
     return box;
   }
-
   function copyText(text, btn) {
     function done() {
       var old = btn.textContent;
@@ -126,7 +122,6 @@
     document.body.removeChild(ta);
     done();
   }
-
   function devBadge(dev) {
     var s = document.createElement('span');
     var cls = /SRV/.test(dev) ? 'srv' : /CLI/.test(dev) ? 'cli' : /RTR|ISP/.test(dev) ? 'net' : '';
@@ -134,7 +129,6 @@
     s.textContent = dev;
     return s;
   }
-
   function blocksOf(step) {
     var out = [];
     var c = step.cmd;
@@ -149,6 +143,7 @@
     return out;
   }
 
+  /* ---------------- карточка задания ---------------- */
   function renderTask(task) {
     var det = document.createElement('details');
     det.className = 'task';
@@ -172,7 +167,6 @@
     }
     sum.appendChild(num); sum.appendChild(nm); sum.appendChild(meta);
     det.appendChild(sum);
-
     var bd = document.createElement('div');
     bd.className = 'tbody';
     if (MODE === 'full' && task.why) {
@@ -269,7 +263,6 @@
     det.appendChild(bd);
     return det;
   }
-
   function searchBlob(task) {
     var s = [task.module, task.num, task.title, task.why, task.pitfall, (task.devices || []).join(' ')];
     (task.steps || []).forEach(function (st) {
@@ -284,6 +277,7 @@
     return s.filter(Boolean).join(' \u0001 ').toLowerCase();
   }
 
+  /* ---------------- таблицы из КИМа ---------------- */
   function renderTable(hostId, headers, rows) {
     var host = document.getElementById(hostId);
     if (!host || !rows || !rows.length) return;
@@ -313,13 +307,13 @@
     table.appendChild(tb);
     host.appendChild(table);
   }
-
   function renderAddr() {
     renderTable('addrTable', window.DX_ADDR_HEADERS, window.DX_ADDR);
     renderTable('ifaceTable', window.DX_IFACE_HEADERS, window.DX_IFACE);
     renderTable('dnsTable', window.DX_DNS_HEADERS, window.DX_DNS);
   }
 
+  /* ---------------- редактор варианта ---------------- */
   function renderVarPanel() {
     var host = document.getElementById('varFields');
     if (!host) return;
@@ -365,7 +359,6 @@
     });
     refreshDerived();
   }
-
   function refreshDerived() {
     VARS.forEach(function (v) {
       if (v.type !== 'cidr') return;
@@ -377,7 +370,6 @@
       el.textContent = 'сеть ' + p.net + '/' + p.pfx + ' · маска ' + p.mask + ' · хостов ' + hosts;
     });
   }
-
   function onVarInput(v, inp) {
     var val = inp.value.trim();
     var ok = validValue(v, val);
@@ -387,8 +379,7 @@
     saveVars();
     refreshAll();
   }
-
-    function refreshAll() {
+  function refreshAll() {
     var nodes = document.querySelectorAll('[data-raw]');
     for (var i = 0; i < nodes.length; i++) {
       nodes[i].textContent = subst(nodes[i].getAttribute('data-raw'));
@@ -399,6 +390,7 @@
     if (window.DX_REFRESH_SCRIPT) window.DX_REFRESH_SCRIPT();
   }
 
+  /* ---------------- фильтры и поиск ---------------- */
   var activeMods = {};
   var activeDevs = {};
   var SYNONYMS = {
@@ -423,7 +415,6 @@
     }
     return true;
   }
-
   function applyFilter() {
     var el = document.getElementById('searchInput');
     var q = el ? el.value.toLowerCase().trim() : '';
@@ -453,7 +444,6 @@
     var hc = document.getElementById('hitCount');
     if (hc) hc.textContent = 'Заданий показано: ' + shown + ' из ' + tasks.length;
   }
-
   function makeChips(hostId, items, store) {
     var host = document.getElementById(hostId);
     if (!host) return;
@@ -472,12 +462,10 @@
       host.appendChild(b);
     });
   }
-
   function setAll(open) {
     var tasks = document.querySelectorAll('.task');
     for (var i = 0; i < tasks.length; i++) tasks[i].open = open;
   }
-
   function renderContent() {
     var host = document.getElementById('content');
     if (!host) return;
@@ -509,6 +497,7 @@
     });
   }
 
+  /* ---------------- генератор скрипта на узел ---------------- */
   var CYR = /[А-Яа-яЁё]/;
   function appliesTo(step, task, device) {
     var t = (step.dev || '').toUpperCase();
@@ -543,7 +532,7 @@
       var s = l.trim();
       if (!s) return null;
       if (s.charAt(0) === '#') return s;
-      if (CYR.test(s) || s.indexOf('→') !== -1) return '# ' + s + '   (выполнить вручную)';
+      if (CYR.test(s) || s.indexOf('\u2192') !== -1) return '# ' + s + '   (выполнить вручную)';
       return s;
     }).filter(function (l) { return l !== null; });
   }
@@ -562,17 +551,11 @@
   function buildScript(device) {
     var out = [];
     var seen = {};
-    function emit(lines) {
-      var sig = lines.join('\n');
-      if (seen[sig]) return;
-      seen[sig] = 1;
-      out = out.concat(lines);
-    }
     out.push('#!/bin/bash');
     out.push('# Демоэкзамен 09.02.06 — все команды для узла ' + device);
     out.push('# Сгенерировано страницей «Помощь сисадмину» (способ настройки сети: ' + (netMethod === 'alt' ? '/etc/net/ifaces' : 'nmcli') + ').');
     out.push('# Адреса и пароли подставлены из редактора «Мой вариант» на этой странице.');
-    out.push('# Строки с пометкой «выполнить вручную» — интерактивные: пароли, vtysh-консоль, веб-интерфейс.');
+    out.push('# Строки с пометкой «выполнить вручную» — интерактивные: пароли, vtysh-консоль, веб-интерфейс, действия в гипервизоре.');
     out.push('if [ "$(id -u)" != 0 ]; then echo "Запусти от root на узле ' + device + '"; exit 1; fi');
     out.push('echo "=== ' + device + ': $(hostname -f) ==="');
     var mods = {};
@@ -608,7 +591,9 @@
             });
           }
         });
-        if (!lines.length) return;
+        var sig = lines.join('\n');
+        if (!lines.length || seen[sig]) return;
+        seen[sig] = 1;
         out.push('');
         out.push('# ---- ' + task.module + '.' + task.num + ' ' + task.title + ' ----');
         out = out.concat(lines);
@@ -618,7 +603,6 @@
     out.push('echo "=== готово: ' + device + ' ==="');
     return out.join('\n');
   }
-
   function renderScriptPanel() {
     var sel = document.getElementById('scriptDevice');
     if (!sel) return;
@@ -631,10 +615,39 @@
       o.value = d;
       o.textContent = d;
       sel.appendChild(o);
-    });     
+    });
     if (list.indexOf('HQ-RTR') !== -1) sel.value = 'HQ-RTR';
     var box = document.getElementById('scriptOut');
-     /* ---------------- панель «Для отчёта» ---------------- */
+    function refresh() {
+      var s = buildScript(sel.value);
+      box.textContent = s;
+      box.setAttribute('data-raw', '');
+      var ln = s.split('\n').length;
+      var info = document.getElementById('scriptInfo');
+      if (info) info.textContent = 'Узел ' + sel.value + ' · строк: ' + ln + ' · команд без повторов. Проверь вариант в редакторе выше — скрипт пересобирается автоматически.';
+    }
+    sel.addEventListener('change', refresh);
+    window.DX_REFRESH_SCRIPT = refresh;
+    var cp = document.getElementById('btnScriptCopy');
+    if (cp && !cp._wired) { cp._wired = true; cp.addEventListener('click', function () { copyText(box.textContent, cp); }); }
+    var dl = document.getElementById('btnScriptDl');
+    if (dl && !dl._wired) {
+      dl._wired = true;
+      dl.addEventListener('click', function () {
+        var blob = new Blob([box.textContent], { type: 'text/x-shellscript;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = sel.value.toLowerCase() + '.sh';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      });
+    }
+    refresh();
+  }
+
+  /* ---------------- панель «Для отчёта» ---------------- */
   function reportList() {
     return TASKS.slice().sort(function (a, b) {
       if (a.module !== b.module) return a.module - b.module;
@@ -643,7 +656,6 @@
       return a.num - b.num;
     });
   }
-
   function renderReportPanel() {
     var host = document.getElementById('reportContent');
     if (!host) return;
@@ -669,7 +681,6 @@
       host.appendChild(box);
     });
   }
-
   function wireReport() {
     var btn = document.getElementById('btnReportCopyAll');
     if (!btn || btn._wired) return;
@@ -688,32 +699,8 @@
       copyText(out.join('\n'), btn);
     });
   }
-     function refresh() {
-      var s = buildScript(sel.value);
-      box.textContent = s;
-      box.setAttribute('data-raw', '');
-      var ln = s.split('\n').length;
-      var info = document.getElementById('scriptInfo');
-      if (info) info.textContent = 'Узел ' + sel.value + ' · строк: ' + ln + ' · команд без повторов. Проверь вариант в редакторе выше — скрипт пересобирается автоматически.';
-    }
-    sel.addEventListener('change', refresh);
-    window.DX_REFRESH_SCRIPT = refresh;
-    var cp = document.getElementById('btnScriptCopy');
-    if (cp) cp.addEventListener('click', function () { copyText(box.textContent, cp); });
-    var dl = document.getElementById('btnScriptDl');
-    if (dl) dl.addEventListener('click', function () {
-      var blob = new Blob([box.textContent], { type: 'text/x-shellscript;charset=utf-8' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = sel.value.toLowerCase() + '.sh';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-    });
-    refresh();
-  }
 
+  /* ---------------- запуск ---------------- */
   function buildChips() {
     var mods = {};
     TASKS.forEach(function (t) { mods[t.module] = 1; });
@@ -727,15 +714,14 @@
       return { value: d, label: d };
     }), activeDevs);
   }
-
   function rebuild() {
     buildChips();
     renderContent();
     renderAddr();
     renderScriptPanel();
+    renderReportPanel();
     applyFilter();
   }
-
   function boot() {
     renderContent();
     buildChips();
@@ -776,7 +762,6 @@
     if (closeAll) closeAll.addEventListener('click', function () { setAll(false); });
     applyFilter();
   }
-
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
